@@ -1,0 +1,33 @@
+TCP-specific clustering QA
+points_used (excl. noise): 2786
+clusters: 24
+
+silhouette: 0.6702
+davies_bouldin: 0.4923
+calinski_harabasz: 9970.58
+
+cluster sizes (excl. noise):
+0: 85
+1: 144
+2: 66
+3: 131
+4: 66
+5: 135
+6: 154
+7: 181
+8: 81
+9: 171
+10: 91
+11: 132
+12: 86
+13: 78
+14: 73
+15: 67
+16: 104
+17: 134
+18: 104
+19: 67
+20: 168
+21: 154
+22: 178
+23: 136

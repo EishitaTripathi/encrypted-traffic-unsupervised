@@ -1,0 +1,7 @@
+feature_a,feature_b,pearson_r
+flow_start_ts,flow_end_ts,0.9999999468634324
+total_server_bytes,total_bytes,0.9992216633584545
+total_client_bytes,total_client_packets,0.9835829724352793
+client_throughput_bytes_per_sec,total_throughput_bytes_per_sec,0.9833521800121707
+server_throughput_bytes_per_sec,total_throughput_bytes_per_sec,0.9795199434145974
+total_server_packets,total_packets,0.9569781055672674

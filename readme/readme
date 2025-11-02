@@ -1,0 +1,347 @@
+Perfect. Here’s a **complete, general-purpose README.md** for your repository — written in your document style (formal, precise, no em dashes). It walks through the entire workflow end to end, includes directory structure, reproducibility commands, and explains the logic behind each step from raw data to clustering and quality assurance.
+
+---
+
+# Encrypted Network Traffic Feature Selection and Clustering
+
+## Objective
+
+This repository implements an end-to-end, protocol-aware unsupervised pipeline for analyzing encrypted network traffic flows. The goal is to extract behavioral structure from flow-level side-channel features, reduce redundancy through dimensionality reduction, and discover meaningful traffic clusters that can later support interaction-type classification and risk scoring.
+
+The analysis is entirely feature-based and does not rely on packet payload inspection. The workflow separates TCP and UDP subsets to preserve interpretability and avoid bias caused by protocol-specific missingness.
+
+---
+
+## Repository Structure
+
+```
+encrypted-traffic-feature-selection/
+│
+├── src/
+│   ├── data_cleaning/
+│   │   ├── structural_checks.py
+│   │   ├── missingness_checks.py
+│   │   ├── redundancy_checks.py
+│   │   ├── statistical_checks.py
+│   │   ├── protocol_distribution.py
+│   │   ├── feature_applicability_map.py
+│   │   └── pca_integrity_check.py
+│   │
+│   ├── feature_selection/
+│   │   ├── pca_protocol_agnostic.py
+│   │   ├── pca_tcp_specific.py
+│   │   ├── pca_transform_protocol_agnostic.py
+│   │   ├── pca_transform_tcp_specific.py
+│   │   ├── pca_loadings_protocol_agnostic.py
+│   │   ├── pca_loadings_tcp_specific.py
+│   │   ├── pca_elbow_protocol_agnostic.png
+│   │   └── pca_elbow_tcp_specific.png
+│   │
+│   ├── clustering/
+│   │   ├── umap_protocol_agnostic.py
+│   │   ├── umap_tcp_specific.py
+│   │   ├── hdbscan_protocol_agnostic.py
+│   │   ├── hdbscan_tcp_specific.py
+│   │   ├── hdbscan_grid_protocol_agnostic.csv
+│   │   ├── hdbscan_grid_tcp_specific.csv
+│   │   └── quality_assurance/
+│   │       ├── qa_protocol_agnostic.py
+│   │       └── qa_tcp_specific.py
+│   │
+│   ├── visualization/
+│   │   ├── plot_clusters_protocol_agnostic.py
+│   │   ├── plot_clusters_tcp_specific.py
+│   │   └── plot_feature_distributions.py
+│   │
+│   └── utils/
+│       ├── metrics_utils.py
+│       ├── plotting_utils.py
+│       └── io_helpers.py
+│
+├── data/
+│   └── final_all_flows.csv
+│
+├── results/
+│   ├── statistical_summary_all.csv
+│   ├── statistical_summary_tcp.csv
+│   ├── statistical_summary_udp.csv
+│   ├── highly_correlated_pairs_all.csv
+│   ├── highly_correlated_pairs_tcp.csv
+│   ├── highly_correlated_pairs_udp.csv
+│   ├── feature_applicability.csv
+│   ├── pca_integrity_summary_both.csv
+│   ├── pca_loadings_protocol_agnostic.csv
+│   ├── pca_loadings_tcp_specific.csv
+│   ├── pca_embeddings_protocol_agnostic.csv
+│   ├── pca_embeddings_tcp_specific.csv
+│   ├── pca_variance_protocol_agnostic.csv
+│   ├── pca_variance_tcp_specific.csv
+│   ├── pca_elbow_protocol_agnostic.png
+│   ├── pca_elbow_tcp_specific.png
+│   ├── umap_protocol_agnostic.csv
+│   ├── umap_tcp_specific.csv
+│   ├── hdbscan_protocol_agnostic.csv
+│   ├── hdbscan_tcp_specific.csv
+│   ├── cluster_sizes_protocol_agnostic.csv
+│   ├── cluster_sizes_tcp_specific.csv
+│   ├── clusters_protocol_agnostic.png
+│   ├── clusters_tcp_specific.png
+│   ├── qa_metrics_protocol_agnostic.txt
+│   ├── qa_metrics_tcp_specific.txt
+│   └── summary_tables_for_report.csv
+│
+└── README.md
+
+```
+
+---
+
+## Pipeline Overview
+
+The workflow consists of six stages:
+
+1. **Data Cleaning and Integrity Checks**
+2. **Feature Applicability and Protocol Partitioning**
+3. **Principal Component Analysis (PCA)**
+4. **UMAP Nonlinear Embedding**
+5. **HDBSCAN Density-Based Clustering**
+6. **Cluster Quality Assurance and Visualization**
+
+Each stage produces reproducible outputs under `results/` and operates independently for protocol-agnostic and TCP-specific subsets.
+
+---
+
+## 1. Data Cleaning and Structural Validation
+
+All preprocessing scripts are located in `src/data_cleaning/`.
+Run the following to reproduce the cleaning summaries:
+
+```bash
+python src/data_cleaning/inspect_dataset.py
+python src/data_cleaning/summarize_missingness.py
+python src/data_cleaning/check_correlations.py
+python src/data_cleaning/feature_applicability.py
+```
+
+### Key actions
+
+* Verify dataset shape, data types, and duplicates.
+* Quantify missingness and confirm that it is protocol-driven (UDP has undefined transaction metrics).
+* Identify constant or zero-variance columns.
+* Detect highly correlated feature pairs (|r| ≥ 0.95) for redundancy control.
+* Output CSV summaries for audit.
+
+---
+
+## 2. Protocol-Aware Feature Partitioning
+
+The dataset contains 39 numeric features:
+
+* 20 valid for both TCP and UDP (protocol-agnostic features).
+* 19 valid only for TCP (transaction and inter-arrival metrics).
+
+Separate PCA and clustering pipelines are used for:
+
+* `protocol_agnostic` subset → general flow characteristics.
+* `tcp_specific` subset → timing and transactional behavior.
+
+---
+
+## 3. Principal Component Analysis (PCA)
+
+### Purpose
+
+PCA reduces redundancy among correlated flow metrics while retaining the main behavioral variance. Separate analyses ensure interpretability.
+
+### To run:
+
+```bash
+python src/pca/pca_protocol_agnostic.py
+python src/pca/pca_tcp_specific.py
+python src/pca/plot_pca_elbow.py
+```
+
+### Outputs
+
+* `results/pca_loadings_protocol_agnostic.csv`
+* `results/pca_loadings_tcp_specific.csv`
+* `results/pca_embeddings_protocol_agnostic.csv`
+* `results/pca_embeddings_tcp_specific.csv`
+
+### PCA method
+
+* Standardize all numeric inputs with z-score normalization.
+* Compute principal components and explained-variance ratios.
+* Apply the elbow method to identify the number of components to retain.
+* Save per-feature loadings for interpretation and reproducibility.
+
+The first 10–12 components typically capture over 95 % of the variance for protocol-agnostic flows, while TCP-specific flows require about 16–22 components.
+
+---
+
+## 4. UMAP Dimensionality Reduction
+
+UMAP projects the PCA embeddings into a two-dimensional space suitable for clustering and visualization.
+
+### To run:
+
+```bash
+python src/clustering/umap_protocol_agnostic.py
+python src/clustering/umap_tcp_specific.py
+```
+
+### Key parameters
+
+| Parameter      | Default | Description                                   |
+| -------------- | ------- | --------------------------------------------- |
+| `n_neighbors`  | 40      | Controls local versus global structure        |
+| `min_dist`     | 0.05    | Controls compactness of clusters              |
+| `metric`       | cosine  | More robust for high-variance network metrics |
+| `random_state` | 42      | Ensures reproducibility                       |
+
+### Outputs
+
+* `results/umap_protocol_agnostic.csv`
+* `results/umap_tcp_specific.csv`
+
+These contain columns `umap_x` and `umap_y` for each flow.
+
+---
+
+## 5. HDBSCAN Clustering
+
+HDBSCAN identifies dense regions in the UMAP embedding without requiring a preset number of clusters.
+
+### To run:
+
+```bash
+python src/clustering/hdbscan_protocol_agnostic.py
+python src/clustering/hdbscan_tcp_specific.py
+```
+
+### Parameters
+
+| Parameter                   | Description                                  | Typical value |
+| --------------------------- | -------------------------------------------- | ------------- |
+| `min_cluster_size`          | minimum cluster size, scaled to dataset size | 0.01 × n      |
+| `min_samples`               | minimum points to consider a dense region    | 8–50          |
+| `metric`                    | distance metric in UMAP space                | euclidean     |
+| `cluster_selection_method`  | tree-based or leaf-based extraction          | leaf          |
+| `cluster_selection_epsilon` | merges nearby clusters                       | 0.15–0.25     |
+
+### Outputs
+
+* `results/hdbscan_protocol_agnostic.csv`
+* `results/hdbscan_tcp_specific.csv`
+
+These files include:
+
+* `cluster`: cluster ID (`-1` = noise)
+* `probability`: membership strength
+* `outlier_score`: anomaly indicator
+
+---
+
+## 6. Cluster Visualization and Quality Assurance
+
+Visual inspection and quantitative metrics ensure that clusters represent meaningful behavioral distinctions.
+
+### To run:
+
+```bash
+python src/visualization/plot_clusters_protocol_agnostic.py
+python src/visualization/plot_clusters_tcp_specific.py
+python src/clustering/quality_assurance/qa_protocol_agnostic.py
+python src/clustering/quality_assurance/qa_tcp_specific.py
+```
+
+### Outputs
+
+* `results/clusters_protocol_agnostic.png`
+* `results/clusters_tcp_specific.png`
+* `results/qa_metrics_protocol_agnostic.txt`
+* `results/qa_metrics_tcp_specific.txt`
+
+### Reported metrics
+
+| Metric                      | Description                                                 | Target trend     |
+| --------------------------- | ----------------------------------------------------------- | ---------------- |
+| **Silhouette coefficient**  | mean separation vs cohesion                                 | higher is better |
+| **Davies–Bouldin index**    | ratio of within- to between-cluster distances               | lower is better  |
+| **Calinski–Harabasz index** | ratio of inter-cluster dispersion to intra-cluster variance | higher is better |
+
+Cluster sizes and noise points are summarized in CSV form for traceability.
+
+---
+
+## Reproducibility
+
+To reproduce the entire pipeline from clean data to final clustering:
+
+```bash
+# From project root
+python src/data_cleaning/inspect_dataset.py
+python src/data_cleaning/feature_applicability.py
+python src/pca/pca_protocol_agnostic.py
+python src/pca/pca_tcp_specific.py
+python src/clustering/umap_protocol_agnostic.py
+python src/clustering/hdbscan_protocol_agnostic.py
+python src/visualization/plot_clusters_protocol_agnostic.py
+python src/clustering/quality_assurance/qa_protocol_agnostic.py
+```
+
+Repeat the same sequence for the TCP-specific subset by replacing the filenames accordingly.
+
+---
+
+## Interpretation Summary
+
+* **Protocol separation** prevents distortion from UDP’s missing transactional fields.
+* **PCA** removes redundant metrics and identifies dominant axes of flow behavior.
+* **UMAP** preserves nonlinear relations and reveals dense groupings in flow space.
+* **HDBSCAN** discovers clusters without prespecified labels and isolates noise or outliers.
+* **QA metrics** confirm structural stability and support further mapping to interaction-type categories.
+
+---
+
+## Dependencies
+
+Python 3.10 or later with:
+
+```
+pandas
+numpy
+scikit-learn
+umap-learn
+hdbscan
+matplotlib
+```
+
+Install requirements:
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## Results Directory Summary
+
+| File                             | Description                                               |
+| -------------------------------- | --------------------------------------------------------- |
+| `pca_embeddings_*.csv`           | PCA-transformed feature embeddings for each subset        |
+| `pca_loadings_*.csv`             | Contribution of each feature to every principal component |
+| `pca_variance_*.csv`             | Explained and cumulative variance ratios                  |
+| `pca_elbow_*.png`                | Visual elbow plots for PCA component selection            |
+| `umap_*.csv`                     | Two-dimensional UMAP projections for clustering           |
+| `hdbscan_*.csv`                  | Cluster assignments, probabilities, and outlier scores    |
+| `cluster_sizes_*.csv`            | Cluster population summary (excluding noise)              |
+| `qa_metrics_*.txt`               | Silhouette, Davies–Bouldin, and Calinski–Harabasz metrics |
+| `clusters_*.png`                 | Cluster visualization in UMAP space                       |
+| `statistical_summary_*.csv`      | Descriptive statistics per protocol subset                |
+| `highly_correlated_pairs_*.csv`  | Redundant feature pairs                                   |
+| `feature_applicability.csv`      | Mapping of features to valid protocols                    |
+| `pca_integrity_summary_both.csv` | Numeric validation before PCA                             |
+| `summary_tables_for_report.csv`  | Combined summary for reporting and documentation          |
+
+---
